@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ranking - Geração Eleita</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Roboto+Slab:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --primary: #2c6bbe;
+            --primary-dark: #1a4a8c;
+            --secondary: #e6af2e;
+            --secondary-dark: #d49a1c;
+            --light: #f8f9fa;
+            --dark: #343a40;
+            --success: #28a745;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --gray: #6c757d;
+            --light-gray: #e9ecef;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --radius: 8px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f5f7fb;
+            color: var(--dark);
+            line-height: 1.6;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: var(--shadow);
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo i {
+            font-size: 2.2rem;
+            color: var(--secondary);
+        }
+
+        .logo h1 {
+            font-family: 'Roboto Slab', serif;
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+
+        .logo span {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .card {
+            background-color: white;
+            border-radius: var(--radius);
+            padding: 2rem;
+            box-shadow: var(--shadow);
+        }
+
+        .card-title {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            margin-bottom: 1.2rem;
+            color: var(--primary);
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .card-title i {
+            color: var(--secondary);
+        }
+        
+        .card-subtitle {
+            text-align: center;
+            color: var(--gray);
+            margin-bottom: 2rem;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        .points-table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+            border-radius: var(--radius);
+            overflow: hidden;
+        }
+
+        .points-table th {
+            background-color: var(--primary);
+            color: white;
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .points-table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--light-gray);
+        }
+
+        .points-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        .points-table tr:hover {
+            background-color: #f0f4ff;
+        }
+
+        .points-table .points-positive {
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        .points-table .points-negative {
+            color: var(--danger);
+            font-weight: 600;
+        }
+
+        .footer {
+            background-color: var(--primary-dark);
+            color: white;
+            padding: 1.5rem 2rem;
+            margin-top: 3rem;
+            text-align: center;
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .footer p {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background-color: var(--light-gray);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--success);
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--gray);
+        }
+
+        .loading i {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--gray);
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: var(--light-gray);
+        }
+
+        .empty-state h3 {
+            margin-bottom: 0.5rem;
+            color: var(--gray);
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <i class="fas fa-crown"></i>
+                <div>
+                    <h1>Geração Eleita</h1>
+                    <span>Ranking da Competição</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <h2 class="card-title"><i class="fas fa-trophy"></i> Ranking da Competição</h2>
+            <p class="card-subtitle">O ranking é atualizado em tempo real. Boa sorte a todos!</p>
+            
+            <div class="table-container">
+                <table class="points-table">
+                    <thead>
+                        <tr>
+                            <th>Posição</th>
+                            <th>Nome</th>
+                            <th>Pontuação</th>
+                            <th>Progresso (90% meta)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rankingBody">
+                        <tr>
+                            <td colspan="4" style="text-align: center; padding: 2rem;">
+                                <div class="loading">
+                                    <i class="fas fa-spinner"></i>
+                                    <p>Carregando ranking...</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <p>Competição "Geração Eleita" - Desenvolvido para acompanhamento espiritual de adolescentes</p>
+        </div>
+    </footer>
+
+    <script>
+        // Configuração do Supabase (use as mesmas credenciais do arquivo principal)
+        const SUPABASE_URL = 'https://mkheonppgqqrmbhzpyas.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1raGVvbnBwZ3Fxcm1iaHpweWFzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU3OTU3MDgsImV4cCI6MjA4MTM3MTcwOH0.nFv9NKze34CZvd4Rpy7bp0spjgeA6jKEqzG2zQ-ptUE';
+        
+        // Inicializar cliente Supabase
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        
+        // Dados da aplicação
+        let adolescentes = [];
+        
+        // Pontuação máxima estimada
+        const PONTUACAO_MAXIMA_ESTIMADA = 850;
+        const META_PONTUACAO = PONTUACAO_MAXIMA_ESTIMADA * 0.9;
+        
+        // Elementos DOM
+        const rankingBody = document.getElementById('rankingBody');
+
+        // Função para carregar e renderizar o ranking
+        async function carregarERenderizarRanking() {
+            try {
+                const { data, error } = await supabase
+                    .from('adolescentes')
+                    .select('*')
+                    .order('pontos', { ascending: false });
+                
+                if (error) throw error;
+                
+                adolescentes = data || [];
+                renderizarRanking();
+            } catch (error) {
+                console.error('Erro ao carregar ranking:', error);
+                rankingBody.innerHTML = `
+                    <tr>
+                        <td colspan="4" style="text-align: center; padding: 2rem;">
+                            <div class="empty-state">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <h3>Erro ao carregar o ranking</h3>
+                                <p>Não foi possível buscar os dados no momento. Tente novamente mais tarde.</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        // Função para renderizar a tabela do ranking
+        function renderizarRanking() {
+            if (adolescentes.length === 0) {
+                rankingBody.innerHTML = `
+                    <tr>
+                        <td colspan="4" style="text-align: center; padding: 2rem;">
+                            <div class="empty-state">
+                                <i class="fas fa-users"></i>
+                                <h3>Nenhum participante no ranking ainda</h3>
+                                <p>Os resultados aparecerão aqui assim que a competição começar.</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            // Ordenar adolescentes por pontos (decrescente)
+            const ranking = [...adolescentes].sort((a, b) => b.pontos - a.pontos);
+            
+            rankingBody.innerHTML = '';
+            
+            ranking.forEach((adolescente, index) => {
+                const percentualMeta = (adolescente.pontos / META_PONTUACAO) * 100;
+                const posicao = index + 1;
+                let posicaoIcon = `${posicao}º`;
+                
+                if (posicao === 1) posicaoIcon = '🥇 1º';
+                if (posicao === 2) posicaoIcon = '🥈 2º';
+                if (posicao === 3) posicaoIcon = '🥉 3º';
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${posicaoIcon}</strong></td>
+                    <td>${adolescente.nome}</td>
+                    <td><strong>${adolescente.pontos}</strong></td>
+                    <td>
+                        <div class="progress-bar" style="margin-top: 5px;">
+                            <div class="progress-fill" style="width: ${Math.min(percentualMeta, 100)}%;"></div>
+                        </div>
+                        <div style="font-size: 0.8rem; margin-top: 3px; color: var(--gray);">${Math.min(percentualMeta, 100).toFixed(1)}%</div>
+                    </td>
+                `;
+                
+                rankingBody.appendChild(row);
+            });
+        }
+        
+        // Inicializar a aplicação
+        document.addEventListener('DOMContentLoaded', () => {
+            carregarERenderizarRanking();
+        });
+    </script>
+</body>
+</html>
